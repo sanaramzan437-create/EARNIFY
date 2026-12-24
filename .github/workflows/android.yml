@@ -37,10 +37,15 @@ jobs:
         env:
           KEY: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
-          test -n "$KEY"
+          CLEAN=$(printf '%s' "$KEY" | tr -d '[:space:]')
+          echo "Key length: ${#CLEAN} (sahi: 3472)"
+          if [ "${#CLEAN}" -ne 3472 ]; then
+            echo "Secret adhoora ya ghalat hai"
+            exit 1
+          fi
           D="${ANDROID_USER_HOME:-$HOME/.android}"
           mkdir -p "$D"
-          echo "$KEY" | base64 -d > "$D/debug.keystore"
+          printf '%s' "$CLEAN" | base64 -d > "$D/debug.keystore"
 
       - name: Build APK
         run: gradle -p "$PROJECT_DIR" assembleDebug
