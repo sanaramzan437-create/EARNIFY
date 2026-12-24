@@ -19,11 +19,7 @@ jobs:
         run: |
           unzip -q Earnify_Android_MVP.zip -d work
           FILE=$(find work -name 'settings.gradle*' | head -n 1)
-          if [ -z "$FILE" ]; then
-            echo "settings.gradle ZIP mein nahi mili"
-            find work -maxdepth 3
-            exit 1
-          fi
+          test -n "$FILE"
           echo "PROJECT_DIR=$(dirname "$FILE")" >> "$GITHUB_ENV"
 
       - name: Setup Java
@@ -36,6 +32,15 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+
+      - name: Restore signing key
+        env:
+          KEY: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          test -n "$KEY"
+          D="${ANDROID_USER_HOME:-$HOME/.android}"
+          mkdir -p "$D"
+          echo "$KEY" | base64 -d > "$D/debug.keystore"
 
       - name: Build APK
         run: gradle -p "$PROJECT_DIR" assembleDebug
